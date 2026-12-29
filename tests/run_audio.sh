@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+testbin=$(mktemp -d)
+trap 'rm -rf "$testbin"' EXIT
+cc -O1 -g -fsanitize=address,undefined -Iruntime tests/test_audio.c runtime/audio/mixer.c runtime/audio/voice.c runtime/audio/effects.c runtime/audio/guest_pcm.c runtime/audio/output.c -lm -ldl -lpthread -o "$testbin/audio"
+ASAN_OPTIONS=detect_leaks=0 SDL_AUDIODRIVER=dummy "$testbin/audio"
+cc -O1 -g -fsanitize=address,undefined -Iruntime tests/test_record_time.c -lm -o "$testbin/time"
+ASAN_OPTIONS=detect_leaks=0 "$testbin/time"
